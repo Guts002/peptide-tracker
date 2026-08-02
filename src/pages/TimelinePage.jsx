@@ -198,13 +198,8 @@ export default function TimelinePage() {
 
   return (
     <div className="animate-fade-up">
-      <header className="mb-4 pt-2">
-        <div className="font-display text-[11px] font-semibold uppercase tracking-[0.25em] text-grape-300 glow-purple">Verlauf</div>
-        <h1 className="font-display text-[26px] font-bold leading-tight text-white">Timeline</h1>
-      </header>
-
       {/* Segment: Kalender / Charts */}
-      <div className="seg mb-4">
+      <div className="seg mb-4 mt-1">
         <button onClick={() => setMode('calendar')} className={`seg-btn ${mode === 'calendar' ? 'active' : ''}`}>
           <span className="flex items-center justify-center gap-1.5"><CalendarDays size={14} /> Kalender</span>
         </button>

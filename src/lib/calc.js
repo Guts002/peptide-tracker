@@ -33,6 +33,41 @@ export function isCycleOn(peptide, now = new Date()) {
   return phase < (peptide.cycleOnWeeks || 4)
 }
 
+// "Aktiv" = kein Cycle oder aktuell in ON-Phase → steuert Farbe/Toggle im UI
+export const isActive = isCycleOn
+
+// ---------- Anzeige-Texte (Listen-Ansicht) ----------
+// "2mg · 1x/Woche", "0.4mg · 4 Tage/Woche", "0.5mg · täglich"
+export function doseFreqText(peptide) {
+  const parts = []
+  if (peptide.doseMg) parts.push(`${formatMg(peptide.doseMg)} mg`)
+  if (peptide.frequency === 'daily') parts.push('täglich')
+  else if (peptide.frequency === 'weekly') parts.push('1x/Woche')
+  else if (peptide.frequency === 'split52') parts.push(`${(peptide.days || []).length} Tage/Woche`)
+  if (peptide.cycleOn) parts.push(`${peptide.cycleOnWeeks || 4}W/${peptide.cycleOffWeeks || 2}W`)
+  return parts.join(' · ')
+}
+
+// Restliche Dosen im Vial → "noch ~140d (20W)" wie im Referenz-Design
+export function remainingText(peptide) {
+  const dose = Number(peptide.doseMg)
+  const vial = Number(peptide.vialMg)
+  if (!dose || !vial || dose <= 0 || vial <= 0) return null
+  const doses = vial / dose // Anzahl verfügbarer Dosen
+  let days
+  if (peptide.frequency === 'daily') days = doses
+  else if (peptide.frequency === 'weekly') days = doses * 7
+  else if (peptide.frequency === 'split52') {
+    const n = (peptide.days || []).length || 1
+    days = doses * 7 / n
+  } else days = doses
+  days = Math.max(0, Math.round(days))
+  if (days < 1) return null
+  const weeks = Math.round(days / 7 * 10) / 10 // 1 Nachkommastelle
+  const wText = Number.isInteger(weeks) ? String(weeks) : weeks.toFixed(1).replace('.', ',')
+  return `noch ~${days}d (${wText}W)`
+}
+
 export function cycleWeekLabel(peptide, now = new Date()) {
   if (!peptide.cycleOn) return null
   const total = (peptide.cycleOnWeeks || 4) + (peptide.cycleOffWeeks || 2)

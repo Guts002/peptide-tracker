@@ -150,3 +150,126 @@ select.field { appearance: none; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
+
+/* ---------- Neuer Look: Header / Bottom-Nav / Cards (Referenz-Design) ---------- */
+
+/* Header-Icons */
+.icon-btn {
+  @apply relative inline-flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.icon-btn:hover { background: rgba(255, 255, 255, 0.09); }
+.icon-btn:active { transform: scale(0.92); }
+
+/* Bottom-Navigation (Screenshot-Stil: dunkle Leiste, Icon + Label) */
+.bottom-nav {
+  @apply flex items-center justify-around rounded-[22px];
+  background: rgba(10, 5, 8, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 44px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  padding: 8px 6px;
+}
+.nav-item {
+  @apply flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 transition-all duration-200 select-none;
+  color: rgba(243, 232, 238, 0.45);
+}
+.nav-item span {
+  @apply font-display text-[9.5px] font-semibold uppercase tracking-[0.12em];
+}
+.nav-item.active {
+  color: var(--crimson-soft);
+  background: linear-gradient(180deg, rgba(255, 45, 85, 0.14), rgba(255, 45, 85, 0.03));
+  text-shadow: 0 0 14px rgba(255, 45, 85, 0.55);
+}
+.nav-item.active svg {
+  filter: drop-shadow(0 0 7px rgba(255, 45, 85, 0.6));
+}
+
+/* Summary-Karten (Gesamt / Aktiv / Pausiert) */
+.summary-card {
+  @apply flex flex-col items-center justify-center rounded-2xl py-3.5;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.summary-card .num {
+  @apply font-display text-[24px] font-bold leading-none;
+}
+.summary-card .lbl {
+  @apply mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em];
+}
+
+/* Add-Button (Screenshot-Stil: breit, grau) */
+.btn-add-wide {
+  @apply flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 font-display text-[13.5px] font-semibold transition-all duration-200 select-none;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  color: var(--text-dim);
+}
+.btn-add-wide:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); border-color: rgba(255, 45, 85, 0.4); }
+.btn-add-wide:active { transform: scale(0.985); }
+
+/* Dekorativer Toggle (zeigt Aktiv-Status; nicht klickbar) */
+.toggle {
+  @apply relative inline-flex h-[26px] w-[46px] shrink-0 items-center rounded-full transition-colors duration-300;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  height: 20px;
+  width: 20px;
+  border-radius: 99px;
+  background: rgba(243, 232, 238, 0.55);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.toggle.on {
+  background: linear-gradient(135deg, rgba(255, 45, 85, 0.95), rgba(179, 18, 58, 0.9));
+  border-color: rgba(255, 45, 85, 0.5);
+  box-shadow: 0 0 16px rgba(255, 45, 85, 0.45);
+}
+.toggle.on::after {
+  left: 21px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Rest-Tage-Pill */
+.rest-pill {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--text-dim);
+}
+.rest-pill svg { color: rgba(243, 232, 238, 0.5); }
+
+/* Peptid-Karte (neuer Look) */
+.peptide-card {
+  @apply flex items-center gap-3 rounded-2xl p-4 transition-all duration-200;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.peptide-card.active {
+  border-color: rgba(255, 45, 85, 0.35);
+  background: linear-gradient(180deg, rgba(255, 45, 85, 0.055), rgba(255, 255, 255, 0.02));
+}
+.peptide-card .name { @apply truncate font-display text-[15px] font-bold; }
+.peptide-card.active .name { color: var(--crimson-soft); text-shadow: 0 0 16px rgba(255, 45, 85, 0.4); }
+.peptide-card.paused .name { color: rgba(243, 232, 238, 0.55); }
+.peptide-card .sub { @apply mt-0.5 text-[11.5px]; color: var(--text-dim); }
+
+/* Karten-Aktions-Icons (Stift / Papierkorb) */
+.card-icon-btn {
+  @apply inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200;
+  color: rgba(243, 232, 238, 0.4);
+}
+.card-icon-btn:hover { background: rgba(255, 255, 255, 0.07); color: #fbbf24; }
+.card-icon-btn.trash:hover { background: rgba(255, 45, 85, 0.12); color: var(--crimson-soft); }
+.card-icon-btn:active { transform: scale(0.9); }

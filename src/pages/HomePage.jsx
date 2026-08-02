@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { Check, Plus, X, ChevronDown, ChevronUp } from 'lucide-react'
+import { Check, Plus, X, ChevronDown, ChevronUp, Pill } from 'lucide-react'
 import { usePeptides, useTakes, addTake, updatePeptide } from '../lib/store'
 import {
-  calcUnits, nextDueDate, isCycleOn, cycleWeekLabel, relativeDayLabel,
-  lastTake, WEEKDAYS, formatTime, formatMg
+  calcUnits, nextDueDate, isActive, cycleWeekLabel, relativeDayLabel,
+  lastTake, WEEKDAYS, formatTime, formatMg, doseFreqText, remainingText
 } from '../lib/calc'
 
 // ---------- Take-Modal ----------
@@ -158,7 +158,7 @@ export default function HomePage() {
     const list = peptides
       .map(p => {
         const due = nextDueDate(p, now)
-        const on = isCycleOn(p, now)
+        const on = isActive(p, now)
         return { p, due, on }
       })
       .sort((a, b) => {
@@ -175,16 +175,6 @@ export default function HomePage() {
 
   return (
     <div className="animate-fade-up">
-      {/* Header */}
-      <header className="mb-5 pt-2">
-        <div className="font-display text-[11px] font-semibold uppercase tracking-[0.25em] text-grape-300 glow-purple">
-          {now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}
-        </div>
-        <h1 className="font-display text-[26px] font-bold leading-tight text-white">
-          Was steht heute <span className="text-crimson-soft glow-text">an?</span>
-        </h1>
-      </header>
-
       {sorted.length === 0 && (
         <div className="glass mt-4 p-8 text-center">
           <div className="text-3xl">🧪</div>
@@ -194,38 +184,49 @@ export default function HomePage() {
       )}
 
       {/* Peptid-Liste */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2.5">
         {sorted.map(({ p, due, on }, i) => {
           const last = lastTake(takes, p.id)
           const takenToday = last && new Date(last.timestamp).toDateString() === now.toDateString()
           const units = calcUnits(p.doseMg, p.vialMg, p.bacMl)
+          const rest = remainingText(p)
           return (
             <div
               key={p.id}
-              className={`glass flex items-center gap-3 p-4 transition-all duration-300 animate-fade-up ${!on ? 'opacity-50' : ''}`}
+              className={`peptide-card ${on ? 'active' : 'paused'} animate-fade-up`}
               style={{ animationDelay: `${i * 45}ms` }}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="truncate font-display text-[15.5px] font-bold text-white">{p.name}</h3>
+                  <h3 className="name">{p.name}</h3>
                   {takenToday && <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">✓ heute</span>}
                   {!on && <span className="shrink-0 rounded-full bg-grape-500/20 px-2 py-0.5 text-[10px] font-bold text-grape-300">OFF-Woche</span>}
                 </div>
-                <div className="mt-0.5 flex items-center gap-2 text-[12px] text-text-dim">
+                <div className="sub">
+                  {doseFreqText(p)}
+                  {units != null && <span className="text-grape-300"> · {units} U</span>}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-text-dim">
                   <span className={on ? 'font-semibold text-crimson-soft' : ''}>{relativeDayLabel(due)}</span>
                   {last && <span>· letzte {formatTime(last.timestamp)}</span>}
-                </div>
-                <div className="mt-0.5 font-display text-[12px] font-semibold text-grape-300">
-                  {formatMg(p.doseMg)} mg{units != null && <span className="text-text-dim"> · {units} U</span>}
+                  {rest && (
+                    <span className="rest-pill mt-0">
+                      <Pill size={11} />
+                      {rest}
+                    </span>
+                  )}
                 </div>
               </div>
 
+              {/* Toggle (Anzeige: Aktiv-Status) */}
+              <span className={`toggle ${on ? 'on' : ''}`} />
+
               <button
                 onClick={() => setActiveId(p.id)}
-                className="btn-primary h-12 w-12 shrink-0 !rounded-2xl"
+                className="btn-primary h-11 w-11 shrink-0 !rounded-2xl"
                 aria-label={`${p.name} nehmen`}
               >
-                <Plus size={22} strokeWidth={3} />
+                <Plus size={21} strokeWidth={3} />
               </button>
             </div>
           )

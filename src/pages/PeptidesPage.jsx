@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Plus, X, Search, Trash2, ChevronRight, TestTubes } from 'lucide-react'
+import { Plus, X, Search, Trash2, ChevronRight, TestTubes, Pill, Pencil } from 'lucide-react'
 import { usePeptides, addPeptide, updatePeptide, deletePeptide } from '../lib/store'
-import { searchPeptides, PEPTIDE_CATEGORIES } from '../lib/peptideDb'
-import { calcUnits, calcConcentration, WEEKDAYS, WEEKDAYS_FULL, formatMg, isCycleOn, cycleWeekLabel } from '../lib/calc'
+import { searchPeptides } from '../lib/peptideDb'
+import { calcUnits, calcConcentration, WEEKDAYS, formatMg, isActive, doseFreqText, remainingText } from '../lib/calc'
 
 // ---------- Peptid-Auswahl (Suche über alle Peptide) ----------
 function PeptidePicker({ current, onPick, onClose }) {
@@ -287,22 +287,73 @@ function PeptideForm({ initial, onClose }) {
   )
 }
 
+// ---------- Lösch-Bestätigung (Doppel-Confirm) ----------
+function DeleteConfirm({ peptide, onClose }) {
+  const [step, setStep] = useState(1) // 1 = "wirklich?", 2 = "sicher?"
+
+  return (
+    <div className="fixed inset-0 z-[75] flex items-center justify-center px-8">
+      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
+      <div className="glass-strong animate-pop-in relative w-full max-w-xs p-6 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-crimson-600/20">
+          <Trash2 size={22} className="text-crimson-soft" />
+        </div>
+        {step === 1 ? (
+          <>
+            <h3 className="mt-3 font-display text-lg font-bold text-white">„{peptide.name}" löschen?</h3>
+            <p className="mt-1.5 text-[12.5px] text-text-dim">Alle gespeicherten Einnahmen gehen verloren.</p>
+            <div className="mt-5 flex gap-3">
+              <button onClick={onClose} className="btn-ghost flex-1 py-3">Nein</button>
+              <button onClick={() => setStep(2)} className="btn-danger flex-1 py-3">Ja</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h3 className="mt-3 font-display text-lg font-bold text-white">Bist du sicher?</h3>
+            <p className="mt-1.5 text-[12.5px] text-text-dim">Das kann nicht rückgängig gemacht werden.</p>
+            <div className="mt-5 flex gap-3">
+              <button onClick={() => setStep(1)} className="btn-ghost flex-1 py-3">Zurück</button>
+              <button onClick={() => { deletePeptide(peptide.id); onClose() }} className="btn-danger flex-[2] py-3">
+                Ja, wirklich löschen!
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ---------- PeptidesPage ----------
 export default function PeptidesPage() {
   const peptides = usePeptides()
   const [modal, setModal] = useState(null) // null | {mode:'add'} | {mode:'edit', peptide}
+  const [delTarget, setDelTarget] = useState(null)
+
+  const activeCount = peptides.filter(p => isActive(p)).length
 
   return (
     <div className="animate-fade-up">
-      <header className="mb-5 flex items-center justify-between pt-2">
-        <div>
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.25em] text-grape-300 glow-purple">Deine Liste</div>
-          <h1 className="font-display text-[26px] font-bold leading-tight text-white">Peptide</h1>
+      {/* Summary-Karten: Gesamt / Aktiv / Pausiert */}
+      <div className="mb-3 grid grid-cols-3 gap-2.5">
+        <div className="summary-card">
+          <span className="num text-white">{peptides.length}</span>
+          <span className="lbl text-text-dim">Gesamt</span>
         </div>
-        <button onClick={() => setModal({ mode: 'add' })} className="btn-primary h-12 w-12 !rounded-2xl" aria-label="Neues Peptid">
-          <Plus size={22} strokeWidth={3} />
-        </button>
-      </header>
+        <div className="summary-card">
+          <span className="num text-crimson-soft glow-text">{activeCount}</span>
+          <span className="lbl text-text-dim">Aktiv</span>
+        </div>
+        <div className="summary-card">
+          <span className="num text-white/70">{peptides.length - activeCount}</span>
+          <span className="lbl text-text-dim">Pausiert</span>
+        </div>
+      </div>
+
+      {/* Add-Button (Screenshot-Stil) */}
+      <button onClick={() => setModal({ mode: 'add' })} className="btn-add-wide mb-4">
+        <Plus size={17} /> Peptid hinzufügen
+      </button>
 
       {peptides.length === 0 && (
         <div className="glass mt-4 p-8 text-center">
@@ -312,42 +363,56 @@ export default function PeptidesPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2.5">
         {peptides.map((p, i) => {
-          const units = calcUnits(p.doseMg, p.vialMg, p.bacMl)
-          const on = isCycleOn(p)
+          const on = isActive(p)
+          const rest = remainingText(p)
           return (
-            <button
+            <div
               key={p.id}
               onClick={() => setModal({ mode: 'edit', peptide: p })}
-              className="glass group flex items-center gap-3 p-4 text-left transition-all duration-200 hover:border-crimson-500/35 hover:shadow-glow animate-fade-up"
+              className={`peptide-card ${on ? 'active' : 'paused'} cursor-pointer animate-fade-up`}
               style={{ animationDelay: `${i * 40}ms` }}
             >
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-crimson-600/35 to-grape-600/35">
-                <TestTubes size={19} className="text-crimson-soft" />
-              </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="truncate font-display text-[15px] font-bold text-white">{p.name}</h3>
-                  {!on && <span className="shrink-0 rounded-full bg-grape-500/20 px-2 py-0.5 text-[9.5px] font-bold text-grape-300">OFF</span>}
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-text-dim">
-                  <span>
-                    {p.frequency === 'daily' ? 'Täglich' : p.frequency === 'weekly' ? `Wöchentlich (${WEEKDAYS_FULL[p.weeklyDay]})` : `${p.days.length} Tage/Woche`}
-                  </span>
-                  {p.cycleOn && <span>· 🔁 {p.cycleOnWeeks}on/{p.cycleOffWeeks}off</span>}
-                  {cycleWeekLabel(p) && <span>· {cycleWeekLabel(p)}</span>}
-                </div>
+                <h3 className="name">{p.name}</h3>
+                <div className="sub">{doseFreqText(p)}</div>
+                {rest && (
+                  <div className="rest-pill mt-1.5">
+                    <Pill size={11} />
+                    {rest}
+                  </div>
+                )}
               </div>
-              <div className="shrink-0 text-right">
-                <div className="font-display text-[15px] font-bold text-white">{formatMg(p.doseMg)}<span className="text-[10px] text-crimson-soft"> mg</span></div>
-                {units != null && <div className="text-[10.5px] font-semibold text-grape-300">{units} U</div>}
+
+              {/* Toggle (Anzeige: Aktiv-Status) */}
+              <span className={`toggle ${on ? 'on' : ''}`} />
+
+              {/* Aktionen: Stift (edit) / Papierkorb (löschen) */}
+              <div className="flex shrink-0 flex-col gap-1">
+                <button
+                  onClick={e => { e.stopPropagation(); setModal({ mode: 'edit', peptide: p }) }}
+                  className="card-icon-btn"
+                  aria-label={`${p.name} bearbeiten`}
+                >
+                  <Pencil size={15} />
+                </button>
+                <button
+                  onClick={e => { e.stopPropagation(); setDelTarget(p) }}
+                  className="card-icon-btn trash"
+                  aria-label={`${p.name} löschen`}
+                >
+                  <Trash2 size={15} />
+                </button>
               </div>
-              <ChevronRight size={16} className="shrink-0 text-text-dim transition-transform group-hover:translate-x-0.5" />
-            </button>
+            </div>
           )
         })}
       </div>
+
+      <p className="mt-6 text-center text-[11px] text-text-dim/70">
+        Tippe auf eine Karte zum Bearbeiten
+      </p>
 
       {modal && (
         <PeptideForm
@@ -355,6 +420,8 @@ export default function PeptidesPage() {
           onClose={() => setModal(null)}
         />
       )}
+
+      {delTarget && <DeleteConfirm peptide={delTarget} onClose={() => setDelTarget(null)} />}
     </div>
   )
 }
